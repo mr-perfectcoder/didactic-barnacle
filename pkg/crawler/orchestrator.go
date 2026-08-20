@@ -109,7 +109,7 @@ func (o *Orchestrator) RunWithEvents(ctx context.Context, rawPrompt string, targ
 	sendEvent(domain.CrawlEvent{
 		Type:        domain.EventStage,
 		Stage:       "crawling_portals",
-		Message:     fmt.Sprintf("🚀 Scanning %d company portals concurrently...", len(targets)),
+		Message:     fmt.Sprintf("🚀 Scanning %d company portals concurrently (with Headless Chrome fallback)...", len(targets)),
 		ProgressPct: 30,
 	})
 
@@ -159,7 +159,7 @@ func (o *Orchestrator) RunWithEvents(ctx context.Context, rawPrompt string, targ
 		}
 		finalScored = append(finalScored, sj)
 
-		progress := 70 + int(float64(i+1)/float64(len(scoredJobs))*25.0)
+		progress := 70 + int(float64(i+1)/float64(len(scoredJobs)+1)*25.0)
 		sendEvent(domain.CrawlEvent{
 			Type:        domain.EventJobScored,
 			ScoredJob:   &sj,
@@ -220,14 +220,30 @@ func (o *Orchestrator) crawlTargetsWithEvents(ctx context.Context, targets []dom
 					continue
 				}
 
-				found, err := plugin.Search(ctx, target, query)
-				if err != nil {
+				found, searchErr := plugin.Search(ctx, target, query)
+
+				// Automated Headless Browser Fallback if API fails or returns 0 jobs
+				if (searchErr != nil || len(found) == 0) && plugin.Name() != "headless" {
+					if headlessPlugin, hErr := o.registry.Get("headless"); hErr == nil && headlessPlugin != nil {
+						sendEvent(domain.CrawlEvent{
+							Type:    domain.EventLog,
+							Message: fmt.Sprintf("🌐 %s (%s error/empty) ➔ Activating Headless Chrome fallback...", target.Company, plugin.Name()),
+						})
+						hFound, hSearchErr := headlessPlugin.Search(ctx, target, query)
+						if hSearchErr == nil && len(hFound) > 0 {
+							found = hFound
+							searchErr = nil
+						}
+					}
+				}
+
+				if searchErr != nil {
 					mu.Lock()
-					errList = append(errList, fmt.Sprintf("%s (%s): %v", target.Company, plugin.Name(), err))
+					errList = append(errList, fmt.Sprintf("%s (%s): %v", target.Company, plugin.Name(), searchErr))
 					mu.Unlock()
 					sendEvent(domain.CrawlEvent{
 						Type:    domain.EventLog,
-						Message: fmt.Sprintf("⚠️ %s (%s): search error: %v", target.Company, plugin.Name(), err),
+						Message: fmt.Sprintf("⚠️ %s (%s): search error: %v", target.Company, plugin.Name(), searchErr),
 					})
 					continue
 				}

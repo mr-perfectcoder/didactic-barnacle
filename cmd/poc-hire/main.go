@@ -20,6 +20,7 @@ import (
 
 	_ "poc-hire/pkg/plugins/generic"
 	_ "poc-hire/pkg/plugins/greenhouse"
+	_ "poc-hire/pkg/plugins/headless"
 	_ "poc-hire/pkg/plugins/lever"
 	_ "poc-hire/pkg/plugins/oracle"
 	_ "poc-hire/pkg/plugins/workday"

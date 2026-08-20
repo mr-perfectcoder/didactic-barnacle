@@ -159,35 +159,5 @@ func (p *Plugin) FetchDetails(ctx context.Context, target domain.PortalTarget, j
 }
 
 func cleanHTMLDescription(raw string) string {
-	replacer := strings.NewReplacer(
-		"<br>", "\n",
-		"<br/>", "\n",
-		"<br />", "\n",
-		"</p>", "\n\n",
-		"</li>", "\n",
-		"&nbsp;", " ",
-		"&amp;", "&",
-		"&lt;", "<",
-		"&gt;", ">",
-		"&quot;", "\"",
-		"&#39;", "'",
-	)
-	s := replacer.Replace(raw)
-
-	var b strings.Builder
-	inTag := false
-	for _, r := range s {
-		if r == '<' {
-			inTag = true
-			continue
-		}
-		if r == '>' {
-			inTag = false
-			continue
-		}
-		if !inTag {
-			b.WriteRune(r)
-		}
-	}
-	return strings.TrimSpace(b.String())
+	return crawler.SanitizeHTML(raw)
 }

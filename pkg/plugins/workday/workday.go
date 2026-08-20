@@ -118,7 +118,8 @@ func (p *Plugin) Search(ctx context.Context, target domain.PortalTarget, query d
 	}
 
 	httpReq.Header.Set("Content-Type", "application/json")
-	httpReq.Header.Set("Accept", "application/json")
+	httpReq.Header.Set("Accept", "application/json, text/plain, */*")
+	httpReq.Header.Set("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36")
 
 	resp, err := crawler.ResilientDo(ctx, p.client, httpReq)
 	if err != nil {
@@ -131,6 +132,30 @@ func (p *Plugin) Search(ctx context.Context, target domain.PortalTarget, query d
 		if readErr != nil {
 			return nil, fmt.Errorf("workday search returned status %d (unable to read response: %v)", resp.StatusCode, readErr)
 		}
+
+		// If 422, attempt fallback with empty searchText (browse all)
+		if resp.StatusCode == http.StatusUnprocessableEntity && searchKeyword != "" {
+			emptyBody, _ := json.Marshal(cxsSearchRequest{
+				AppliedFacets: make(map[string][]string),
+				Limit:         limit,
+				Offset:        0,
+				SearchText:    "",
+			})
+			retryReq, rErr := http.NewRequestWithContext(ctx, http.MethodPost, searchURL, bytes.NewReader(emptyBody))
+			if rErr == nil {
+				retryReq.Header.Set("Content-Type", "application/json")
+				retryReq.Header.Set("Accept", "application/json, text/plain, */*")
+				retryResp, rErr := crawler.ResilientDo(ctx, p.client, retryReq)
+				if rErr == nil && retryResp.StatusCode == http.StatusOK {
+					defer retryResp.Body.Close()
+					var retrySearchResp cxsSearchResponse
+					if err := json.NewDecoder(retryResp.Body).Decode(&retrySearchResp); err == nil {
+						return p.mapJobPostings(target, host, tenant, site, retrySearchResp.JobPostings), nil
+					}
+				}
+			}
+		}
+
 		return nil, fmt.Errorf("workday search returned status %d: %s", resp.StatusCode, string(respBytes))
 	}
 
@@ -139,8 +164,12 @@ func (p *Plugin) Search(ctx context.Context, target domain.PortalTarget, query d
 		return nil, fmt.Errorf("failed to decode workday json response: %w", err)
 	}
 
+	return p.mapJobPostings(target, host, tenant, site, searchResp.JobPostings), nil
+}
+
+func (p *Plugin) mapJobPostings(target domain.PortalTarget, host, tenant, site string, postings []cxsJobOverview) []domain.Job {
 	var jobs []domain.Job
-	for _, item := range searchResp.JobPostings {
+	for _, item := range postings {
 		fullApplyURL := fmt.Sprintf("https://%s/%s/%s%s", host, tenant, site, item.ExternalPath)
 		if strings.HasPrefix(item.ExternalPath, "http") {
 			fullApplyURL = item.ExternalPath
@@ -168,7 +197,7 @@ func (p *Plugin) Search(ctx context.Context, target domain.PortalTarget, query d
 		jobs = append(jobs, job)
 	}
 
-	return jobs, nil
+	return jobs
 }
 
 func (p *Plugin) FetchDetails(ctx context.Context, target domain.PortalTarget, job domain.Job) (*domain.Job, error) {
@@ -275,36 +304,5 @@ func parseWorkdayURL(target domain.PortalTarget) (tenant, site, host string, err
 }
 
 func cleanHTMLDescription(raw string) string {
-	replacer := strings.NewReplacer(
-		"<br>", "\n",
-		"<br/>", "\n",
-		"<br />", "\n",
-		"</p>", "\n\n",
-		"</li>", "\n",
-		"&nbsp;", " ",
-		"&amp;", "&",
-		"&lt;", "<",
-		"&gt;", ">",
-		"&quot;", "\"",
-		"&#39;", "'",
-	)
-	s := replacer.Replace(raw)
-
-	var b strings.Builder
-	inTag := false
-	for _, r := range s {
-		if r == '<' {
-			inTag = true
-			continue
-		}
-		if r == '>' {
-			inTag = false
-			continue
-		}
-		if !inTag {
-			b.WriteRune(r)
-		}
-	}
-
-	return strings.TrimSpace(b.String())
+	return crawler.SanitizeHTML(raw)
 }
