@@ -65,8 +65,8 @@ func LoadConfig(targetsFilePath string) (*Config, error) {
 	}
 
 	if targetsFilePath == "" {
-		// Look for config/targets.json in current directory or relative
-		paths := []string{"config/targets.json", "../config/targets.json"}
+		// Look for data/portals.json or config/targets.json
+		paths := []string{"data/portals.json", "config/targets.json", "../data/portals.json", "../config/targets.json"}
 		for _, p := range paths {
 			if _, err := os.Stat(p); err == nil {
 				targetsFilePath = p
@@ -148,6 +148,20 @@ func (c *Config) FilterTargets(companies []string, portals []string) []domain.Po
 // DefaultTargets provides a curated catalog of company career portals.
 func DefaultTargets() []domain.PortalTarget {
 	return []domain.PortalTarget{
+		{
+			Company:    "Nike",
+			PortalType: "generic",
+			BaseURL:    "https://careers.nike.com/jobs",
+			SiteName:   "Nike Global Careers",
+			Enabled:    true,
+		},
+		{
+			Company:    "Jio Careers",
+			PortalType: "generic",
+			BaseURL:    "https://careers.jio.com/frmjobsearch.aspx",
+			SiteName:   "Jio Career Opportunities",
+			Enabled:    true,
+		},
 		// Workday Targets
 		{
 			Company:    "Adobe",

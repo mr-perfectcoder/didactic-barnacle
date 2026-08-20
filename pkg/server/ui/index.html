@@ -544,19 +544,40 @@
     let extractedCriteria = null;
     const selectedCompanies = new Set();
 
-    // Toggle company pills
-    document.querySelectorAll('#companyPills .pill').forEach(pill => {
-      pill.addEventListener('click', () => {
-        const comp = pill.getAttribute('data-company');
-        if (selectedCompanies.has(comp)) {
-          selectedCompanies.delete(comp);
-          pill.classList.remove('active');
-        } else {
-          selectedCompanies.add(comp);
-          pill.classList.add('active');
+    // Dynamically load company targets from backend database /api/targets
+    async function loadCompanyTargets() {
+      try {
+        const res = await fetch('/api/targets');
+        if (!res.ok) return;
+        const targets = await res.json();
+        const pillsContainer = document.getElementById('companyPills');
+        if (targets && targets.length > 0) {
+          pillsContainer.innerHTML = '';
+          targets.forEach(t => {
+            if (!t.enabled) return;
+            const span = document.createElement('span');
+            span.className = 'pill';
+            span.setAttribute('data-company', t.company);
+            span.textContent = t.company;
+            span.addEventListener('click', () => {
+              const comp = t.company;
+              if (selectedCompanies.has(comp)) {
+                selectedCompanies.delete(comp);
+                span.classList.remove('active');
+              } else {
+                selectedCompanies.add(comp);
+                span.classList.add('active');
+              }
+            });
+            pillsContainer.appendChild(span);
+          });
         }
-      });
-    });
+      } catch (e) {
+        console.warn('Unable to load dynamic targets, using defaults', e);
+      }
+    }
+
+    loadCompanyTargets();
 
     document.getElementById('crawlForm').addEventListener('submit', (e) => {
       e.preventDefault();

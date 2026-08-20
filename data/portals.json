@@ -1,0 +1,91 @@
+[
+  {
+    "company": "Nike",
+    "portal_type": "generic",
+    "base_url": "https://careers.nike.com/jobs",
+    "site_name": "Nike Global Careers",
+    "enabled": true
+  },
+  {
+    "company": "Jio Careers",
+    "portal_type": "generic",
+    "base_url": "https://careers.jio.com/frmjobsearch.aspx",
+    "site_name": "Jio Career Opportunities",
+    "enabled": true
+  },
+  {
+    "company": "Adobe",
+    "portal_type": "workday",
+    "base_url": "https://adobe.wd5.myworkdayjobs.com/external_experienced",
+    "tenant": "adobe",
+    "site_name": "external_experienced",
+    "enabled": true
+  },
+  {
+    "company": "Walmart",
+    "portal_type": "workday",
+    "base_url": "https://walmart.wd5.myworkdayjobs.com/WalmartExternal",
+    "tenant": "walmart",
+    "site_name": "WalmartExternal",
+    "enabled": true
+  },
+  {
+    "company": "Nvidia",
+    "portal_type": "workday",
+    "base_url": "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite",
+    "tenant": "nvidia",
+    "site_name": "NVIDIAExternalCareerSite",
+    "enabled": true
+  },
+  {
+    "company": "Salesforce",
+    "portal_type": "workday",
+    "base_url": "https://salesforce.wd5.myworkdayjobs.com/External_Career_Site",
+    "tenant": "salesforce",
+    "site_name": "External_Career_Site",
+    "enabled": true
+  },
+  {
+    "company": "Autodesk",
+    "portal_type": "workday",
+    "base_url": "https://autodesk.wd1.myworkdayjobs.com/Ext",
+    "tenant": "autodesk",
+    "site_name": "Ext",
+    "enabled": true
+  },
+  {
+    "company": "Stripe",
+    "portal_type": "greenhouse",
+    "base_url": "https://boards.greenhouse.io/stripe",
+    "tenant": "stripe",
+    "enabled": true
+  },
+  {
+    "company": "Figma",
+    "portal_type": "greenhouse",
+    "base_url": "https://boards.greenhouse.io/figma",
+    "tenant": "figma",
+    "enabled": true
+  },
+  {
+    "company": "Discord",
+    "portal_type": "greenhouse",
+    "base_url": "https://boards.greenhouse.io/discord",
+    "tenant": "discord",
+    "enabled": true
+  },
+  {
+    "company": "Netflix Games",
+    "portal_type": "lever",
+    "base_url": "https://jobs.lever.co/netflix",
+    "tenant": "netflix",
+    "enabled": true
+  },
+  {
+    "company": "Oracle Careers",
+    "portal_type": "oracle",
+    "base_url": "https://eeho.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1",
+    "site_name": "CX_1",
+    "enabled": true
+  }
+]

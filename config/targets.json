@@ -1,5 +1,19 @@
 [
   {
+    "company": "Nike",
+    "portal_type": "generic",
+    "base_url": "https://careers.nike.com/jobs",
+    "site_name": "Nike Global Careers",
+    "enabled": true
+  },
+  {
+    "company": "Jio Careers",
+    "portal_type": "generic",
+    "base_url": "https://careers.jio.com/frmjobsearch.aspx",
+    "site_name": "Jio Career Opportunities",
+    "enabled": true
+  },
+  {
     "company": "Adobe",
     "portal_type": "workday",
     "base_url": "https://adobe.wd5.myworkdayjobs.com/external_experienced",
