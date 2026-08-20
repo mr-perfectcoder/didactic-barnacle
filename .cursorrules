@@ -1,0 +1,21 @@
+# Cursor Rules: poc-hire (Go AI Web Crawler & Recruiter Engine)
+
+## Tech Stack & Conventions
+- **Language**: Go (Idiomatic 1.20+)
+- **Architecture**: Domain-Driven, Interface-Decoupled, Plugin-Based
+- **AI Integration**: Multi-LLM (Google Gemini, OpenAI GPT-4o, Anthropic Claude) via `domain.AIService`
+- **ATS Crawlers**: Workday (CXS JSON), Oracle Cloud HCM (REST API), Greenhouse, Lever, Generic
+
+## Development Best Practices
+1. **Interfaces**:
+   - Crawler plugins must implement `domain.CrawlerPlugin` and self-register in `init()` with `plugins.Register()`.
+   - AI providers must implement `domain.AIService`.
+2. **Resilience**: Always use `crawler.ResilientDo(ctx, client, req)` for HTTP requests with exponential backoff.
+3. **Error Handling**: Wrap errors with informative context using `fmt.Errorf("failed to ...: %w", err)`.
+4. **Context Propagation**: Always pass `ctx context.Context` as the first parameter and check `ctx.Done()`.
+5. **Testing**: Write table-driven unit tests (`*_test.go`) for every new parser, plugin, and handler.
+6. **Validation**: Always verify changes by running:
+   ```bash
+   go test -v ./...
+   go build -o bin/poc-hire ./cmd/poc-hire
+   ```

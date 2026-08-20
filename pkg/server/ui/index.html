@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>poc-hire | AI-Powered Job Crawler & Recruiter Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card-bg: #131b2e;
+      --card-border: #1e293b;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-hover: #0ea5e9;
+      --primary-glow: rgba(56, 189, 248, 0.15);
+      --accent: #818cf8;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --danger: #f87171;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Navbar */
+    header {
+      background: rgba(19, 27, 46, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--card-border);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 700;
+      font-size: 1.25rem;
+      letter-spacing: -0.025em;
+    }
+    .logo-badge {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #0b0f19;
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+    .nav-links { display: flex; align-items: center; gap: 1rem; }
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--primary); }
+
+    .sse-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--success);
+      background: rgba(52, 211, 153, 0.1);
+      padding: 0.2rem 0.5rem;
+      border-radius: 12px;
+      border: 1px solid rgba(52, 211, 153, 0.3);
+    }
+    .sse-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--success);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--success);
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    /* Main Container */
+    main {
+      flex: 1;
+      max-width: 1200px;
+      width: 100%;
+      margin: 2rem auto;
+      padding: 0 1.5rem;
+    }
+
+    /* Search Form */
+    .search-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 2rem;
+      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5);
+      margin-bottom: 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .search-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, var(--primary), var(--accent), var(--success));
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+    @media(min-width: 768px) {
+      .form-row.split {
+        grid-template-columns: 2fr 1fr 1fr;
+      }
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    input, select {
+      width: 100%;
+      background: #0b1120;
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 0.875rem 1rem;
+      color: var(--text);
+      font-size: 0.95rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input:focus, select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-glow);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #0b0f19;
+      font-weight: 700;
+      font-size: 1rem;
+      border: none;
+      border-radius: 10px;
+      padding: 0.95rem 2rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: transform 0.15s, opacity 0.2s;
+      width: 100%;
+    }
+    .btn-primary:hover { opacity: 0.95; transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Filters Pill Row */
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+    .pill {
+      font-size: 0.8rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: 20px;
+      background: #0b1120;
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.2s;
+    }
+    .pill.active {
+      background: var(--primary-glow);
+      border-color: var(--primary);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    /* Live Progress Bar */
+    .progress-bar-container {
+      display: none;
+      margin-bottom: 1.5rem;
+      background: #0b1120;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--card-border);
+      height: 8px;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      transition: width 0.3s ease;
+    }
+
+    /* Live Activity Terminal */
+    .terminal-card {
+      display: none;
+      background: #070b14;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-bottom: 2rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.825rem;
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.8);
+    }
+    .terminal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--text-muted);
+      border-bottom: 1px solid #1e293b;
+      padding-bottom: 0.5rem;
+      margin-bottom: 0.75rem;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .terminal-logs {
+      max-height: 180px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .log-line {
+      color: #94a3b8;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      animation: fadeIn 0.2s ease-in;
+    }
+    .log-time { color: #475569; font-size: 0.75rem; }
+    .log-msg { color: #e2e8f0; }
+
+    /* AI Strategy Banner */
+    .strategy-card {
+      display: none;
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.8), rgba(15, 23, 42, 0.9));
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 14px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+      animation: fadeIn 0.3s ease;
+    }
+    .strategy-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 1rem;
+      font-size: 1.1rem;
+    }
+    .strategy-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    .strategy-item {
+      background: rgba(11, 17, 32, 0.6);
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--card-border);
+    }
+    .strategy-item .lbl { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; }
+    .strategy-item .val { font-size: 0.95rem; font-weight: 600; color: var(--text); margin-top: 0.25rem; }
+
+    /* Results Header */
+    .results-header {
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+    .results-count { font-size: 1.1rem; font-weight: 700; }
+    .export-btns { display: flex; gap: 0.5rem; }
+    .btn-secondary {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--card-border);
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-secondary:hover { background: #334155; }
+
+    /* Job Card */
+    .job-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      margin-bottom: 1rem;
+      transition: transform 0.2s, border-color 0.2s;
+      animation: slideUp 0.3s ease-out;
+    }
+    .job-card:hover {
+      border-color: rgba(56, 189, 248, 0.4);
+      transform: translateY(-2px);
+    }
+    .job-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 0.75rem;
+      gap: 1rem;
+    }
+    .job-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #fff;
+    }
+    .job-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+      align-items: center;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.25rem 0.65rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .badge-portal { background: #1e293b; color: var(--primary); }
+    .badge-score-high { background: rgba(52, 211, 153, 0.15); color: var(--success); border: 1px solid rgba(52, 211, 153, 0.3); }
+    .badge-score-mid { background: rgba(251, 191, 36, 0.15); color: var(--warning); border: 1px solid rgba(251, 191, 36, 0.3); }
+    .badge-score-low { background: rgba(248, 113, 113, 0.15); color: var(--danger); border: 1px solid rgba(248, 113, 113, 0.3); }
+
+    .recruiter-note {
+      background: rgba(11, 17, 32, 0.8);
+      border-left: 3px solid var(--accent);
+      padding: 0.85rem 1rem;
+      border-radius: 0 8px 8px 0;
+      font-size: 0.9rem;
+      color: #cbd5e1;
+      margin-bottom: 1rem;
+    }
+    .skills-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-bottom: 1rem;
+    }
+    .skill-tag {
+      font-size: 0.75rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.1);
+      color: var(--primary);
+    }
+    .gap-tag {
+      font-size: 0.75rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      background: rgba(248, 113, 113, 0.1);
+      color: var(--danger);
+    }
+
+    .apply-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: var(--primary);
+      color: #0b0f19;
+      padding: 0.5rem 1.25rem;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.875rem;
+      transition: background 0.2s;
+    }
+    .apply-btn:hover { background: var(--primary-hover); }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    footer {
+      text-align: center;
+      padding: 2rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--card-border);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">
+      <span>🚀 poc-hire</span>
+      <span class="logo-badge">AI Intelligence</span>
+    </div>
+    <div class="nav-links">
+      <span class="sse-indicator"><span class="sse-dot"></span> SSE Live Stream</span>
+      <a href="/api/targets" target="_blank">API Targets</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="search-card">
+      <form id="crawlForm">
+        <div class="form-row split">
+          <div>
+            <label for="query">Job Prompt / Keywords</label>
+            <input type="text" id="query" placeholder="e.g. 5 years MERN job, Senior Go Distributed Systems..." value="5 years MERN job" required>
+          </div>
+          <div>
+            <label for="aiProvider">AI Engine</label>
+            <select id="aiProvider">
+              <option value="gemini">Google Gemini (Default)</option>
+              <option value="openai">OpenAI (GPT-4o)</option>
+              <option value="claude">Anthropic Claude (3.5 Sonnet)</option>
+            </select>
+          </div>
+          <div>
+            <label for="apiKey">API Key (Optional Override)</label>
+            <input type="password" id="apiKey" placeholder="Leave empty for .env key">
+          </div>
+        </div>
+
+        <div style="margin-bottom: 1.25rem;">
+          <label>Target Companies (Optional - Click to filter, or crawl all)</label>
+          <div class="pill-group" id="companyPills">
+            <span class="pill" data-company="adobe">Adobe</span>
+            <span class="pill" data-company="walmart">Walmart</span>
+            <span class="pill" data-company="nvidia">Nvidia</span>
+            <span class="pill" data-company="salesforce">Salesforce</span>
+            <span class="pill" data-company="stripe">Stripe</span>
+            <span class="pill" data-company="figma">Figma</span>
+            <span class="pill" data-company="discord">Discord</span>
+            <span class="pill" data-company="netflix">Netflix Games</span>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary" id="submitBtn">
+          <span>⚡ Launch Live SSE Crawl & Recruiter Evaluation</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- Live Progress Bar -->
+    <div class="progress-bar-container" id="progressContainer">
+      <div class="progress-bar-fill" id="progressBar"></div>
+    </div>
+
+    <!-- Live Activity Terminal -->
+    <div class="terminal-card" id="terminalCard">
+      <div class="terminal-header">
+        <span>⚡ Live Activity Console (Server-Sent Events)</span>
+        <span id="liveStatusText">IDLE</span>
+      </div>
+      <div class="terminal-logs" id="terminalLogs"></div>
+    </div>
+
+    <!-- AI Recruiter Strategy Summary Card -->
+    <div class="strategy-card" id="strategyCard">
+      <div class="strategy-header">
+        <span>💡 Senior Recruiter AI Target Strategy</span>
+      </div>
+      <div class="strategy-grid">
+        <div class="strategy-item">
+          <div class="lbl">TARGET ROLE</div>
+          <div class="val" id="stratRole">-</div>
+        </div>
+        <div class="strategy-item">
+          <div class="lbl">EXPERIENCE LEVEL</div>
+          <div class="val" id="stratExp">-</div>
+        </div>
+        <div class="strategy-item">
+          <div class="lbl">CORE TECH STACK</div>
+          <div class="val" id="stratCore">-</div>
+        </div>
+        <div class="strategy-item">
+          <div class="lbl">PREFERRED SKILLS</div>
+          <div class="val" id="stratPref">-</div>
+        </div>
+      </div>
+      <div class="recruiter-note" id="stratNotes"></div>
+    </div>
+
+    <!-- Results Section -->
+    <div class="results-header" id="resultsHeader">
+      <div class="results-count" id="resultsCount">Live Feed: 0 Jobs Evaluated</div>
+      <div class="export-btns">
+        <button class="btn-secondary" id="btnExportMd">📥 Export Markdown</button>
+        <button class="btn-secondary" id="btnExportJson">💾 Export JSON</button>
+      </div>
+    </div>
+
+    <div id="resultsList"></div>
+  </main>
+
+  <footer>
+    poc-hire &bull; Real-Time Server-Sent Events Live Streaming Engine
+  </footer>
+
+  <script>
+    let activeEventSource = null;
+    let scoredJobsList = [];
+    let extractedCriteria = null;
+    const selectedCompanies = new Set();
+
+    // Toggle company pills
+    document.querySelectorAll('#companyPills .pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        const comp = pill.getAttribute('data-company');
+        if (selectedCompanies.has(comp)) {
+          selectedCompanies.delete(comp);
+          pill.classList.remove('active');
+        } else {
+          selectedCompanies.add(comp);
+          pill.classList.add('active');
+        }
+      });
+    });
+
+    document.getElementById('crawlForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+
+      if (activeEventSource) {
+        activeEventSource.close();
+      }
+
+      const query = document.getElementById('query').value.trim();
+      const aiProvider = document.getElementById('aiProvider').value;
+      const apiKey = document.getElementById('apiKey').value.trim();
+      const companies = Array.from(selectedCompanies).join(',');
+
+      const submitBtn = document.getElementById('submitBtn');
+      const progressContainer = document.getElementById('progressContainer');
+      const progressBar = document.getElementById('progressBar');
+      const terminalCard = document.getElementById('terminalCard');
+      const terminalLogs = document.getElementById('terminalLogs');
+      const strategyCard = document.getElementById('strategyCard');
+      const resultsHeader = document.getElementById('resultsHeader');
+      const resultsList = document.getElementById('resultsList');
+      const liveStatusText = document.getElementById('liveStatusText');
+
+      submitBtn.disabled = true;
+      progressContainer.style.display = 'block';
+      progressBar.style.width = '5%';
+      terminalCard.style.display = 'block';
+      terminalLogs.innerHTML = '';
+      strategyCard.style.display = 'none';
+      resultsHeader.style.display = 'flex';
+      resultsList.innerHTML = '';
+      scoredJobsList = [];
+      extractedCriteria = null;
+      liveStatusText.textContent = 'STREAMING...';
+
+      addLog('🚀 Initiating live SSE connection to crawler engine...');
+
+      const params = new URLSearchParams({
+        query: query,
+        ai_provider: aiProvider,
+        api_key: apiKey,
+        companies: companies
+      });
+
+      const sseURL = `/api/crawl/stream?${params.toString()}`;
+      activeEventSource = new EventSource(sseURL);
+
+      activeEventSource.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          handleSSEEvent(data);
+        } catch (err) {
+          console.error('SSE JSON error:', err);
+        }
+      };
+
+      activeEventSource.onerror = (err) => {
+        addLog('⚠️ SSE connection closed or completed.');
+        liveStatusText.textContent = 'FINISHED';
+        submitBtn.disabled = false;
+        if (activeEventSource) {
+          activeEventSource.close();
+          activeEventSource = null;
+        }
+      };
+    });
+
+    function handleSSEEvent(evt) {
+      const progressBar = document.getElementById('progressBar');
+      const resultsCount = document.getElementById('resultsCount');
+
+      if (evt.progress_pct) {
+        progressBar.style.width = evt.progress_pct + '%';
+      }
+
+      if (evt.message) {
+        addLog(evt.message);
+      }
+
+      if (evt.type === 'criteria' && evt.criteria) {
+        extractedCriteria = evt.criteria;
+        renderCriteria(evt.criteria);
+      }
+
+      if (evt.type === 'job_scored' && evt.scored_job) {
+        scoredJobsList.push(evt.scored_job);
+        renderSingleJobCard(evt.scored_job);
+        resultsCount.textContent = `Live Feed: ${scoredJobsList.length} Jobs Evaluated`;
+      }
+
+      if (evt.type === 'complete') {
+        progressBar.style.width = '100%';
+        document.getElementById('liveStatusText').textContent = 'COMPLETED';
+        document.getElementById('submitBtn').disabled = false;
+        if (activeEventSource) {
+          activeEventSource.close();
+          activeEventSource = null;
+        }
+      }
+    }
+
+    function addLog(msg) {
+      const logs = document.getElementById('terminalLogs');
+      const timeStr = new Date().toLocaleTimeString();
+      const div = document.createElement('div');
+      div.className = 'log-line';
+      div.innerHTML = `<span class="log-time">[${timeStr}]</span> <span class="log-msg">${escapeHtml(msg)}</span>`;
+      logs.appendChild(div);
+      logs.scrollTop = logs.scrollHeight;
+    }
+
+    function renderCriteria(criteria) {
+      const strategyCard = document.getElementById('strategyCard');
+      strategyCard.style.display = 'block';
+      document.getElementById('stratRole').textContent = criteria.role_title || criteria.original_prompt;
+      document.getElementById('stratExp').textContent = (criteria.experience_years || '5+') + ' years';
+      document.getElementById('stratCore').textContent = (criteria.core_skills || []).join(', ') || 'N/A';
+      document.getElementById('stratPref').textContent = (criteria.preferred_skills || []).join(', ') || 'N/A';
+      document.getElementById('stratNotes').textContent = '📝 Recruiter Strategy: ' + (criteria.recruiter_notes || 'Matched against target keywords.');
+    }
+
+    function renderSingleJobCard(sj) {
+      const resultsList = document.getElementById('resultsList');
+
+      let scoreClass = 'badge-score-low';
+      let scoreEmoji = '⚠️';
+      if (sj.match_score >= 80) { scoreClass = 'badge-score-high'; scoreEmoji = '🌟'; }
+      else if (sj.match_score >= 50) { scoreClass = 'badge-score-mid'; scoreEmoji = '👍'; }
+
+      const matchedTags = (sj.matched_skills || []).map(s => `<span class="skill-tag">✓ ${escapeHtml(s)}</span>`).join('');
+      const gapTags = (sj.missing_skills || []).map(s => `<span class="gap-tag">✗ ${escapeHtml(s)}</span>`).join('');
+
+      const card = document.createElement('div');
+      card.className = 'job-card';
+      card.innerHTML = `
+        <div class="job-top">
+          <div>
+            <div class="job-title">${escapeHtml(sj.job.title || 'Job Listing')}</div>
+            <div style="font-weight: 600; color: var(--primary); margin-top: 0.25rem;">${escapeHtml(sj.job.company)}</div>
+          </div>
+          <div class="badge ${scoreClass}">
+            ${scoreEmoji} ${sj.match_score}% MATCH
+          </div>
+        </div>
+
+        <div class="job-meta">
+          <span class="badge badge-portal">${escapeHtml(sj.job.portal_type.toUpperCase())}</span>
+          <span>📍 ${escapeHtml(sj.job.location || 'Remote / Unspecified')}</span>
+          <span>💼 ${escapeHtml(sj.experience_match || 'Standard Match')}</span>
+          ${sj.recommendation ? `<span style="font-weight: 600; color: var(--accent);">&bull; ${escapeHtml(sj.recommendation)}</span>` : ''}
+        </div>
+
+        ${sj.recruiter_summary ? `
+          <div class="recruiter-note">
+            <strong>💡 AI Recruiter Insight:</strong> ${escapeHtml(sj.recruiter_summary)}
+          </div>
+        ` : ''}
+
+        ${(matchedTags || gapTags) ? `
+          <div class="skills-row">
+            ${matchedTags}
+            ${gapTags}
+          </div>
+        ` : ''}
+
+        <div style="display: flex; justify-content: flex-end;">
+          <a href="${escapeHtml(sj.job.apply_url)}" target="_blank" class="apply-btn">
+            Apply Directly &rarr;
+          </a>
+        </div>
+      `;
+
+      resultsList.appendChild(card);
+    }
+
+    // Export Handlers
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+      const payload = {
+        criteria: extractedCriteria,
+        scored_jobs: scoredJobsList
+      };
+      downloadFile(JSON.stringify(payload, null, 2), 'jobs_report.json', 'application/json');
+    });
+
+    document.getElementById('btnExportMd').addEventListener('click', () => {
+      let md = `# AI Job Crawler Report\n\n`;
+      md += `**Query**: ${extractedCriteria ? extractedCriteria.original_prompt : 'Job Search'}\n\n`;
+      scoredJobsList.forEach((sj, i) => {
+        md += `### ${i+1}. ${sj.job.title} at ${sj.job.company} (${sj.match_score}% Match)\n`;
+        md += `- **Apply**: ${sj.job.apply_url}\n`;
+        md += `- **Fit**: ${sj.experience_match}\n`;
+        md += `- **Summary**: ${sj.recruiter_summary}\n\n`;
+      });
+      downloadFile(md, 'jobs_report.md', 'text/markdown');
+    });
+
+    function downloadFile(content, fileName, contentType) {
+      const a = document.createElement('a');
+      const file = new Blob([content], { type: contentType });
+      a.href = URL.createObjectURL(file);
+      a.download = fileName;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
